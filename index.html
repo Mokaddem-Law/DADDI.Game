@@ -5,298 +5,167 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>سباق دادي - عدل كارمان</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body { background: #1e272e; font-family: Tahoma, Arial, sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; }
-  #gameContainer { position: relative; width: 100%; max-width: 450px; height: 100vh; background: #2f3640; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
-  canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: absolute; top: 15px; right: 15px; left: 15px; display: flex; justify-content: space-between; font-size: 20px; font-weight: bold; text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5; }
-  .screen { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.82); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; z-index: 10; }
-  h1 { font-size: 36px; color: #fbc531; margin-bottom: 8px; text-shadow: 2px 2px 0 #c23616; }
-  .subtitle { font-size: 22px; color: #00a8ff; margin-bottom: 8px; font-weight: bold; }
-  .location-badge { background: #0097e6; color: #fff; padding: 6px 18px; border-radius: 20px; font-size: 16px; margin-bottom: 22px; border: 2px solid #fbc531; }
-  button { background: #4cd137; color: white; border: none; padding: 15px 40px; font-size: 24px; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 5px 0 #44bd32; transition: transform 0.1s; }
-  button:active { transform: translateY(4px); box-shadow: 0 1px 0 #44bd32; }
-  .controls-hint { margin-top: 20px; font-size: 16px; color: #dcdde1; }
-  #touchControls { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 20px; z-index: 6; }
-  .touch-btn { width: 80px; height: 80px; background: rgba(255,255,255,0.22); border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; color: white; }
-  .touch-btn:active { background: rgba(255,255,255,0.5); }
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+  body{background:#1e272e;font-family:Tahoma,Arial,sans-serif;overflow:hidden;display:flex;justify-content:center;align-items:center;height:100vh;color:#fff}
+  #gameContainer{position:relative;width:100%;max-width:450px;height:100vh;background:#2f3640;overflow:hidden}
+  canvas{display:block;width:100%;height:100%}
+  #ui{position:absolute;top:15px;right:15px;left:15px;display:flex;justify-content:space-between;font-size:20px;font-weight:bold;text-shadow:2px 2px 4px #000;pointer-events:none;z-index:5}
+  .screen{position:absolute;inset:0;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;z-index:20}
+  h1{font-size:38px;color:#fbc531;margin-bottom:8px;text-shadow:2px 2px 0 #c23616}
+  .subtitle{font-size:24px;color:#00a8ff;margin-bottom:10px;font-weight:bold}
+  .location-badge{background:#0097e6;color:#fff;padding:6px 20px;border-radius:20px;font-size:17px;margin-bottom:25px;border:2px solid #fbc531}
+  button{background:#4cd137;color:#fff;border:none;padding:16px 45px;font-size:24px;font-weight:bold;border-radius:50px;cursor:pointer;box-shadow:0 5px 0 #44bd32;touch-action:manipulation}
+  button:active{transform:translateY(4px);box-shadow:0 1px 0 #44bd32}
+  .controls-hint{margin-top:20px;font-size:16px;color:#dcdde1}
+  #touchControls{position:absolute;bottom:25px;left:0;right:0;display:flex;justify-content:space-between;padding:0 20px;z-index:15}
+  .touch-btn{width:85px;height:85px;background:rgba(255,255,255,0.25);border:2px solid rgba(255,255,255,0.7);border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:34px;color:#fff;touch-action:manipulation}
+  .touch-btn:active{background:rgba(255,255,255,0.55)}
 </style>
 </head>
 <body>
-
 <div id="gameContainer">
   <div id="ui">
     <div>النقاط: <span id="score">0</span></div>
     <div>السرعة: <span id="speed">1</span></div>
   </div>
-
   <div id="startScreen" class="screen">
     <h1>سباق دادي</h1>
     <div class="subtitle">DADDI</div>
     <div class="location-badge">حلبة عدل كارمان</div>
-    <button onclick="startGame()">ابدأ السباق</button>
+    <button id="startBtn" type="button">ابدأ السباق</button>
     <div class="controls-hint">المس يميناً أو يساراً لتوجيه سيارة دادي</div>
   </div>
-
-  <div id="gameOverScreen" class="screen" style="display: none;">
+  <div id="gameOverScreen" class="screen" style="display:none">
     <h1>انتهى السباق!</h1>
     <div class="subtitle">أحسنت يا دادي</div>
-    <p style="font-size: 24px; margin-bottom: 25px;">مجموع النقاط: <span id="finalScore">0</span></p>
-    <button onclick="startGame()">العب مرة أخرى</button>
+    <p style="font-size:24px;margin-bottom:25px">مجموع النقاط: <span id="finalScore">0</span></p>
+    <button id="restartBtn" type="button">العب مرة أخرى</button>
   </div>
-
-  <div id="touchControls" style="display: none;">
+  <div id="touchControls" style="display:none">
     <div class="touch-btn" id="btnRight">➡</div>
     <div class="touch-btn" id="btnLeft">⬅</div>
   </div>
-
   <canvas id="gameCanvas"></canvas>
 </div>
-
 <script>
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const container = document.getElementById('gameContainer');
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d'),container=document.getElementById('gameContainer');
+function resize(){canvas.width=container.clientWidth||window.innerWidth;canvas.height=container.clientHeight||window.innerHeight}
+window.addEventListener('resize',resize);resize();
 
-function resize() {
-  canvas.width = container.clientWidth;
-  canvas.height = container.clientHeight;
-}
-window.addEventListener('resize', resize);
-resize();
-
-const rawHeroImg = new Image();
-rawHeroImg.src = 'daddies.png';
-let cleanSpriteSheet = null;
-let heroLoaded = false;
-
-rawHeroImg.onload = () => {
-  const offCanvas = document.createElement('canvas');
-  offCanvas.width = rawHeroImg.width;
-  offCanvas.height = rawHeroImg.height;
-  const offCtx = offCanvas.getContext('2d');
-  offCtx.drawImage(rawHeroImg, 0, 0);
-  const imgData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height);
-  const data = imgData.data;
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235) {
-      data[i + 3] = 0;
-    }
-  }
-  offCtx.putImageData(imgData, 0, 0);
-  cleanSpriteSheet = offCanvas;
-  heroLoaded = true;
+const rawHeroImg=new Image();rawHeroImg.src='daddies.png';
+let cleanSpriteSheet=null,heroLoaded=false;
+rawHeroImg.onload=()=>{
+  try{
+    const c=document.createElement('canvas');c.width=rawHeroImg.width;c.height=rawHeroImg.height;
+    const x=c.getContext('2d');x.drawImage(rawHeroImg,0,0);
+    const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){if(p[i]>235&&p[i+1]>235&&p[i+2]>235)p[i+3]=0}
+    x.putImageData(d,0,0);cleanSpriteSheet=c;heroLoaded=true;
+  }catch(e){cleanSpriteSheet=rawHeroImg;heroLoaded=true}
 };
 
 let audioCtx;
-function playSound(freq, type, duration) {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
-  } catch(e) {}
-}
+function playSound(f,t,d){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(0.1,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
 
-let gameRunning = false;
-let score = 0;
-let speed = 5;
-let roadOffset = 0;
-let lane = 1;
-const lanes = [0.24, 0.5, 0.76];
+let gameRunning=false,score=0,speed=5,roadOffset=0,lane=1;
+const lanes=[0.24,0.5,0.76];
+const player={width:115,height:115,x:0,y:0,targetX:0,turnTimer:0,turnDir:0};
+let obstacles=[],coins=[],signs=[];
 
-const player = {
-  width: 115,
-  height: 115,
-  x: 0,
-  y: 0,
-  targetX: 0,
-  turnTimer: 0,
-  turnDir: 0
-};
-
-let obstacles = [];
-let coins = [];
-let signs = [];
-
-function startGame() {
-  document.getElementById('startScreen').style.display = 'none';
-  document.getElementById('gameOverScreen').style.display = 'none';
-  document.getElementById('touchControls').style.display = 'flex';
-  score = 0;
-  speed = 5;
-  lane = 1;
-  obstacles = [];
-  coins = [];
-  signs = [
-    { y: 120, side: 'right' },
-    { y: 460, side: 'left' }
-  ];
-  player.y = canvas.height - 165;
-  player.x = canvas.width * lanes[lane] - player.width / 2;
-  player.targetX = player.x;
-  player.turnTimer = 0;
-  player.turnDir = 0;
-  gameRunning = true;
-  updateUI();
-  playSound(440, 'sine', 0.2);
+function startGame(){
+  resize();
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('gameOverScreen').style.display='none';
+  document.getElementById('touchControls').style.display='flex';
+  score=0;speed=5;lane=1;obstacles=[];coins=[];
+  signs=[{y:120,side:'right'},{y:460,side:'left'}];
+  player.y=canvas.height-175;
+  player.x=canvas.width*lanes[lane]-player.width/2;
+  player.targetX=player.x;player.turnTimer=0;player.turnDir=0;
+  gameRunning=true;updateUI();playSound(440,'sine',0.2);
   requestAnimationFrame(gameLoop);
 }
 
-function moveLeft() {
-  if (!gameRunning) return;
-  if (lane > 0) {
-    lane--;
-    player.targetX = canvas.width * lanes[lane] - player.width / 2;
-    player.turnDir = -1;
-    player.turnTimer = 18;
-    playSound(300, 'triangle', 0.1);
-  }
-}
+function moveLeft(){if(!gameRunning)return;if(lane>0){lane--;player.targetX=canvas.width*lanes[lane]-player.width/2;player.turnDir=-1;player.turnTimer=18;playSound(300,'triangle',0.1)}}
+function moveRight(){if(!gameRunning)return;if(lane<2){lane++;player.targetX=canvas.width*lanes[lane]-player.width/2;player.turnDir=1;player.turnTimer=18;playSound(300,'triangle',0.1)}}
 
-function moveRight() {
-  if (!gameRunning) return;
-  if (lane < 2) {
-    lane++;
-    player.targetX = canvas.width * lanes[lane] - player.width / 2;
-    player.turnDir = 1;
-    player.turnTimer = 18;
-    playSound(300, 'triangle', 0.1);
-  }
-}
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('restartBtn').addEventListener('click',startGame);
+document.getElementById('btnLeft').addEventListener('touchstart',e=>{e.preventDefault();moveLeft()},{passive:false});
+document.getElementById('btnRight').addEventListener('touchstart',e=>{e.preventDefault();moveRight()},{passive:false});
+document.getElementById('btnLeft').addEventListener('click',moveLeft);
+document.getElementById('btnRight').addEventListener('click',moveRight);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')moveLeft();if(e.key==='ArrowRight')moveRight()});
 
-document.getElementById('btnLeft').addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft(); });
-document.getElementById('btnRight').addEventListener('touchstart', (e) => { e.preventDefault(); moveRight(); });
-document.getElementById('btnLeft').addEventListener('mousedown', moveLeft);
-document.getElementById('btnRight').addEventListener('mousedown', moveRight);
+function updateUI(){document.getElementById('score').innerText=score;document.getElementById('speed').innerText=Math.floor(speed-4)}
 
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') moveLeft();
-  if (e.key === 'ArrowRight') moveRight();
-});
-
-function updateUI() {
-  document.getElementById('score').innerText = score;
-  document.getElementById('speed').innerText = Math.floor(speed - 4);
-}
-
-function spawnEntities() {
-  if (Math.random() < 0.025) {
-    const rLane = Math.floor(Math.random() * 3);
-    const tooClose = obstacles.some(o => o.y < 190) || coins.some(c => c.y < 130);
-    if (!tooClose) {
-      if (Math.random() < 0.65) {
-        coins.push({
-          x: canvas.width * lanes[rLane],
-          y: -40,
-          radius: 20
-        });
-      } else {
-        const colors = ['#e84118', '#9c88ff', '#fbc531'];
-        obstacles.push({
-          x: canvas.width * lanes[rLane] - 32,
-          y: -100,
-          width: 64,
-          height: 95,
-          color: colors[Math.floor(Math.random() * colors.length)]
-        });
-      }
+function spawnEntities(){
+  if(Math.random()<0.025){
+    const r=Math.floor(Math.random()*3);
+    if(!obstacles.some(o=>o.y<190)&&!coins.some(c=>c.y<130)){
+      if(Math.random()<0.65)coins.push({x:canvas.width*lanes[r],y:-40,radius:20});
+      else{const cs=['#e84118','#9c88ff','#fbc531'];obstacles.push({x:canvas.width*lanes[r]-32,y:-100,width:64,height:95,color:cs[Math.floor(Math.random()*cs.length)]})}
     }
   }
-
-  if (signs.length === 0 || signs[signs.length - 1].y > 320) {
-    const nextSide = signs.length > 0 && signs[signs.length - 1].side === 'right' ? 'left' : 'right';
-    signs.push({ y: -80, side: nextSide });
+  if(signs.length===0||signs[signs.length-1].y>320){
+    const ns=signs.length>0&&signs[signs.length-1].side==='right'?'left':'right';
+    signs.push({y:-80,side:ns});
   }
 }
 
-function drawSign(s) {
-  const signW = 92;
-  const signH = 38;
-  const x = s.side === 'left' ? 6 : canvas.width - signW - 6;
-
-  ctx.fillStyle = '#7f8fa6';
-  ctx.fillRect(x + signW / 2 - 4, s.y + signH, 8, 26);
-
-  ctx.fillStyle = '#0097e6';
-  ctx.beginPath();
-  ctx.roundRect(x, s.y, signW, signH, 8);
-  ctx.fill();
-
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 14px Tahoma, Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('عدل كارمان', x + signW / 2, s.y + signH / 2);
+function drawSign(s){
+  const w=92,h=38,x=s.side==='left'?6:canvas.width-w-6;
+  ctx.fillStyle='#7f8fa6';ctx.fillRect(x+w/2-4,s.y+h,8,26);
+  ctx.fillStyle='#0097e6';ctx.beginPath();ctx.roundRect(x,s.y,w,h,8);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 14px Tahoma,Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('عدل كارمان',x+w/2,s.y+h/2);
 }
 
-function drawRoad() {
-  ctx.fillStyle = '#4cd137';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const roadMargin = canvas.width * 0.11;
-  ctx.fillStyle = '#353b48';
-  ctx.fillRect(roadMargin, 0, canvas.width - roadMargin * 2, canvas.height);
-
-  ctx.fillStyle = '#f5f6fa';
-  ctx.fillRect(roadMargin, 0, 7, canvas.height);
-  ctx.fillRect(canvas.width - roadMargin - 7, 0, 7, canvas.height);
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-  ctx.lineWidth = 6;
-  ctx.setLineDash([40, 40]);
-  ctx.lineDashOffset = -roadOffset;
-
-  for (let i = 1; i <= 2; i++) {
-    const lineX = roadMargin + ((canvas.width - roadMargin * 2) / 3) * i;
-    ctx.beginPath();
-    ctx.moveTo(lineX, 0);
-    ctx.lineTo(lineX, canvas.height);
-    ctx.stroke();
-  }
+function drawRoad(){
+  ctx.fillStyle='#4cd137';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const m=canvas.width*0.11;
+  ctx.fillStyle='#353b48';ctx.fillRect(m,0,canvas.width-m*2,canvas.height);
+  ctx.fillStyle='#f5f6fa';ctx.fillRect(m,0,7,canvas.height);ctx.fillRect(canvas.width-m-7,0,7,canvas.height);
+  ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=6;ctx.setLineDash([40,40]);ctx.lineDashOffset=-roadOffset;
+  for(let i=1;i<=2;i++){const lx=m+((canvas.width-m*2)/3)*i;ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx,canvas.height);ctx.stroke()}
   ctx.setLineDash([]);
 }
 
-function drawCar(x, y, w, h, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 15);
-  ctx.fill();
-  ctx.fillStyle = '#2f3640';
-  ctx.fillRect(x + 10, y + 20, w - 20, 22);
-  ctx.fillRect(x + 12, y + h - 30, w - 24, 15);
+function drawCar(x,y,w,h,c){
+  ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,15);ctx.fill();
+  ctx.fillStyle='#2f3640';ctx.fillRect(x+10,y+20,w-20,22);ctx.fillRect(x+12,y+h-30,w-24,15);
 }
 
-function drawPlayer() {
-  player.x += (player.targetX - player.x) * 0.25;
-  if (player.turnTimer > 0) {
-    player.turnTimer--;
-  } else {
-    player.turnDir = 0;
+function drawPlayer(){
+  player.x+=(player.targetX-player.x)*0.25;
+  if(player.turnTimer>0)player.turnTimer--;else player.turnDir=0;
+  if(heroLoaded&&cleanSpriteSheet){
+    const hw=cleanSpriteSheet.width/2,hh=cleanSpriteSheet.height/2;
+    let sx=hw,sy=0;
+    if(player.turnDir===-1){sx=0;sy=hh}else if(player.turnDir===1){sx=hw;sy=hh}else if(score>0&&score%100===0){sx=0;sy=0}
+    ctx.drawImage(cleanSpriteSheet,sx,sy,hw,hh,player.x,player.y,player.width,player.height);
+  }else drawCar(player.x+20,player.y,player.width-40,player.height,'#00a8ff');
+}
+
+function gameLoop(){
+  if(!gameRunning)return;
+  roadOffset+=speed;speed+=0.0015;
+  drawRoad();spawnEntities();
+  for(let i=signs.length-1;i>=0;i--){let s=signs[i];s.y+=speed;drawSign(s);if(s.y>canvas.height+60)signs.splice(i,1)}
+  for(let i=coins.length-1;i>=0;i--){
+    let c=coins[i];c.y+=speed;
+    ctx.fillStyle='#fbc531';ctx.beginPath();ctx.arc(c.x,c.y,c.radius,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#e1b12c';ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText('★',c.x,c.y+6);
+    if(Math.hypot((player.x+player.width/2)-c.x,(player.y+player.height/2)-c.y)<player.width/2.4+c.radius){score+=10;updateUI();playSound(880,'sine',0.15);coins.splice(i,1)}
+    else if(c.y>canvas.height+50)coins.splice(i,1);
   }
-
-  if (heroLoaded && cleanSpriteSheet) {
-    const halfW = cleanSpriteSheet.width / 2;
-    const halfH = cleanSpriteSheet.height / 2;
-    let sx = halfW;
-    let sy = 0;
-
-    if (player.turnDir === -1) {
-      sx = 0;
-      sy = halfH;
-    } else if (player.turnDir === 1) {
-      sx = halfW;
-      sy = halfH;
-    } else if (score > 0 && score % 100 === 0) {
-      sx = 0;
+  for(let i=obstacles.length-1;i>=0;i--){
+    let o=obstacles[i];o.y+=speed*0.85;drawCar(o.x,o.y,o.width,o.height,o.color);
+    if(player.x+25<o.x+o.width&&player.x+player.width-25>o.x&&player.y+25<o.y+o.height&&player.y+player.height-25>o.y){
+      gameRunning=false;playSound(150,'sawtooth',0.4);
+      document.getElementById('finalScore').innerText=score;
+      document.getElementById('gameOverScreen').style.display='flex';
+      document.getElementById('touchControls').style.display='none';return;
+    }
