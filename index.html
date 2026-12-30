@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>سباق دادي</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: #1e272e; font-family: Tahoma, Arial, sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; }
+  #gameContainer { position: relative; width: 100%; max-width: 450px; height: 100vh; background: #2f3640; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 15px; right: 15px; left: 15px; display: flex; justify-content: space-between; font-size: 20px; font-weight: bold; text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5; }
+  .screen { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; z-index: 10; }
+  h1 { font-size: 36px; color: #fbc531; margin-bottom: 10px; text-shadow: 2px 2px 0 #c23616; }
+  .subtitle { font-size: 22px; color: #00a8ff; margin-bottom: 25px; font-weight: bold; }
+  button { background: #4cd137; color: white; border: none; padding: 15px 40px; font-size: 24px; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 5px 0 #44bd32; transition: transform 0.1s; }
+  button:active { transform: translateY(4px); box-shadow: 0 1px 0 #44bd32; }
+  .controls-hint { margin-top: 20px; font-size: 16px; color: #dcdde1; }
+  #touchControls { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 20px; z-index: 6; }
+  .touch-btn { width: 80px; height: 80px; background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; color: white; }
+  .touch-btn:active { background: rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+
+<div id="gameContainer">
+  <div id="ui">
+    <div>النقاط: <span id="score">0</span></div>
+    <div>السرعة: <span id="speed">1</span></div>
+  </div>
+
+  <div id="startScreen" class="screen">
+    <h1>سباق دادي</h1>
+    <div class="subtitle">DADDI</div>
+    <button onclick="startGame()">ابدأ السباق</button>
+    <div class="controls-hint">المس يميناً أو يساراً لتوجيه سيارة دادي</div>
+  </div>
+
+  <div id="gameOverScreen" class="screen" style="display: none;">
+    <h1>انتهى السباق!</h1>
+    <div class="subtitle">أحسنت يا دادي</div>
+    <p style="font-size: 24px; margin-bottom: 25px;">مجموع النقاط: <span id="finalScore">0</span></p>
+    <button onclick="startGame()">العب مرة أخرى</button>
+  </div>
+
+  <div id="touchControls" style="display: none;">
+    <div class="touch-btn" id="btnRight">➡</div>
+    <div class="touch-btn" id="btnLeft">⬅</div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('gameContainer');
+
+function resize() {
+  canvas.width = container.clientWidth;
+  canvas.height = container.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const heroImg = new Image();
+heroImg.src = 'daddi.png';
+let heroLoaded = false;
+heroImg.onload = () => { heroLoaded = true; };
+
+let audioCtx;
+function playSound(freq, type, duration) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+let gameRunning = false;
+let score = 0;
+let speed = 5;
+let roadOffset = 0;
+let lane = 1;
+const lanes = [0.22, 0.5, 0.78];
+
+const player = {
+  width: 85,
+  height: 110,
+  x: 0,
+  y: 0,
+  targetX: 0
+};
+
+let obstacles = [];
+let coins = [];
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameOverScreen').style.display = 'none';
+  document.getElementById('touchControls').style.display = 'flex';
+  score = 0;
+  speed = 5;
+  lane = 1;
+  obstacles = [];
+  coins = [];
+  player.y = canvas.height - 150;
+  player.x = canvas.width * lanes[lane] - player.width / 2;
+  player.targetX = player.x;
+  gameRunning = true;
+  updateUI();
+  playSound(440, 'sine', 0.2);
+  requestAnimationFrame(gameLoop);
+}
+
+function moveLeft() {
+  if (!gameRunning) return;
+  if (lane > 0) {
+    lane--;
+    player.targetX = canvas.width * lanes[lane] - player.width / 2;
+    playSound(300, 'triangle', 0.1);
+  }
+}
+
+function moveRight() {
+  if (!gameRunning) return;
+  if (lane < 2) {
+    lane++;
+    player.targetX = canvas.width * lanes[lane] - player.width / 2;
+    playSound(300, 'triangle', 0.1);
+  }
+}
+
+document.getElementById('btnLeft').addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft(); });
+document.getElementById('btnRight').addEventListener('touchstart', (e) => { e.preventDefault(); moveRight(); });
+document.getElementById('btnLeft').addEventListener('mousedown', moveLeft);
+document.getElementById('btnRight').addEventListener('mousedown', moveRight);
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') moveLeft();
+  if (e.key === 'ArrowRight') moveRight();
+});
+
+function updateUI() {
+  document.getElementById('score').innerText = score;
+  document.getElementById('speed').innerText = Math.floor(speed - 4);
+}
+
+function spawnEntities() {
+  if (Math.random() < 0.025) {
+    const rLane = Math.floor(Math.random() * 3);
+    const tooClose = obstacles.some(o => o.y < 180) || coins.some(c => c.y < 120);
+    if (!tooClose) {
+      if (Math.random() < 0.65) {
+        coins.push({
+          x: canvas.width * lanes[rLane],
+          y: -40,
+          radius: 20
+        });
+      } else {
+        const colors = ['#e84118', '#9c88ff', '#fbc531'];
+        obstacles.push({
+          x: canvas.width * lanes[rLane] - 32,
+          y: -100,
+          width: 64,
+          height: 95,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+  }
+}
+
+function drawRoad() {
+  ctx.fillStyle = '#4cd137';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const roadMargin = canvas.width * 0.08;
+  ctx.fillStyle = '#353b48';
+  ctx.fillRect(roadMargin, 0, canvas.width - roadMargin * 2, canvas.height);
+
+  ctx.fillStyle = '#f5f6fa';
+  ctx.fillRect(roadMargin, 0, 8, canvas.height);
+  ctx.fillRect(canvas.width - roadMargin - 8, 0, 8, canvas.height);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([40, 40]);
+  ctx.lineDashOffset = -roadOffset;
+
+  for (let i = 1; i <= 2; i++) {
+    const lineX = roadMargin + ((canvas.width - roadMargin * 2) / 3) * i;
+    ctx.beginPath();
+    ctx.moveTo(lineX, 0);
+    ctx.lineTo(lineX, canvas.height);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function drawCar(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 15);
+  ctx.fill();
+  ctx.fillStyle = '#2f3640';
+  ctx.fillRect(x + 10, y + 20, w - 20, 22);
+  ctx.fillRect(x + 12, y + h - 30, w - 24, 15);
+}
+
+function drawPlayer() {
+  player.x += (player.targetX - player.x) * 0.25;
+  if (heroLoaded) {
+    ctx.drawImage(heroImg, player.x, player.y, player.width, player.height);
+  } else {
+    drawCar(player.x + 10, player.y, player.width - 20, player.height, '#00a8ff');
+    ctx.fillStyle = '#fbc531';
+    ctx.beginPath();
+    ctx.arc(player.x + player.width / 2, player.y + player.height / 2, 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function gameLoop() {
+  if (!gameRunning) return;
+
+  roadOffset += speed;
+  speed += 0.0015;
+
+  drawRoad();
+  spawnEntities();
+
+  for (let i = coins.length - 1; i >= 0; i--) {
+    let c = coins[i];
+    c.y += speed;
+
+    ctx.fillStyle = '#fbc531';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e1b12c';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 18px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('★', c.x, c.y + 6);
+
+    const dist = Math.hypot((player.x + player.width / 2) - c.x, (player.y + player.height / 2) - c.y);
+    if (dist < player.width / 2 + c.radius) {
+      score += 10;
+      updateUI();
+      playSound(880, 'sine', 0.15);
+      coins.splice(i, 1);
+    } else if (c.y > canvas.height + 50) {
+      coins.splice(i, 1);
+    }
+  }
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    let o = obstacles[i];
+    o.y += speed * 0.85;
+    drawCar(o.x, o.y, o.width, o.height, o.color);
+
+    if (
+      player.x + 15 < o.x + o.width &&
+      player.x + player.width - 15 > o.x &&
+      player.y + 15 < o.y + o.height &&
+      player.y + player.height - 15 > o.y
+    ) {
+      gameRunning = false;
+      playSound(150, 'sawtooth', 0.4);
+      document.getElementById('finalScore').innerText = score;
+      document.getElementById('gameOverScreen').style.display = 'flex';
+      document.getElementById('touchControls').style.display = 'none';
+      return;
+    }
+
+    if (o.y > canvas.height + 100) {
+      obstacles.splice(i, 1);
+    }
+  }
+
+  drawPlayer();
+  requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
