@@ -169,3 +169,10 @@ function gameLoop(){
       document.getElementById('gameOverScreen').style.display='flex';
       document.getElementById('touchControls').style.display='none';return;
     }
+if(o.y>canvas.height+100)obstacles.splice(i,1);
+}
+drawPlayer();requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
